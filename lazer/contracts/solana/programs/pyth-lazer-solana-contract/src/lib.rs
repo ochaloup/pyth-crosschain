@@ -21,6 +21,9 @@ declare_id!("pytd2yyk641x7ak7mkaasSJVXh6YYZnC7wTmtgAyxPt");
 
 pub const STORAGE_ID: Pubkey = pubkey!("3rdJbqfnagQ4yx9HXJViD4zc4xpiSqmFsKpPuSCQVyQL");
 
+#[constant]
+pub const WITHDRAW_REQUEST_SEED: &[u8] = b"withdraw_account";
+
 #[test]
 fn test_ids() {
     assert_eq!(
@@ -62,6 +65,13 @@ fn storage_size() {
     // Keep the size the same when possible. If the size increases, we'll need to perform
     // a migration that increases the account size on-chain.
     assert_eq!(Storage::SERIALIZED_LEN, 373);
+}
+
+#[error_code]
+pub enum MNSError {
+    UninitializedStake,
+    InvalidStakeStaker,
+    DelegationRequired,
 }
 
 impl Storage {
@@ -221,8 +231,20 @@ pub mod pyth_lazer_solana_contract {
             msg!("untrusted signer: {:?}", addr);
             return Err(ProgramError::MissingRequiredSignature.into());
         }
+        emit!(MoveLamportsEvent {
+            root: Pubkey::default(),
+            destination_stake: Pubkey::default(),
+            source_stake: Pubkey::default(),
+        });
         Ok(())
     }
+}
+
+#[event]
+pub struct MoveLamportsEvent {
+    pub root: Pubkey,
+    pub destination_stake: Pubkey,
+    pub source_stake: Pubkey,
 }
 
 #[derive(Accounts)]
